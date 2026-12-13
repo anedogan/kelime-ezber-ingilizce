@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelime Dostu - Çocuklar İçin İngilizce</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #f0f7ff; user-select: none; }
+        .perspective { perspective: 1000px; }
+        .card-inner { transition: transform 0.5s; transform-style: preserve-3d; }
+        .card-flipped { transform: rotateY(180deg); }
+        .card-front, .card-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .card-back { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- Üst Menü -->
+    <header class="bg-white shadow-sm px-4 py-3 flex justify-between items-center sticky top-0 z-20">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="showScreen('profile-screen')">
+            <span class="text-3xl">🦉</span>
+            <h1 class="text-xl font-extrabold text-indigo-600 tracking-tight">Kelime Dostu</h1>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="sync-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Bağlanıyor...</span>
+            <button onclick="showScreen('parent-screen')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-xl text-sm transition">
+                👨‍👩‍👧‍👦 Ebeveyn / Yükle
+            </button>
+        </div>
+    </header>
+
+    <!-- ANA İÇERİK ALANI -->
+    <main class="flex-1 max-w-2xl w-full mx-auto p-4 flex flex-col justify-center">
+
+        <!-- 1. EKRAN: PROFİL SEÇİMİ -->
+        <section id="profile-screen" class="screen space-y-6 text-center py-6">
+            <h2 class="text-2xl font-extrabold text-slate-800">Bugün kim çalışıyor?</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- 6 Yaş Profili -->
+                <div onclick="selectProfile('age6')" class="bg-white border-4 border-emerald-400 hover:border-emerald-500 rounded-3xl p-6 shadow-lg cursor-pointer transform hover:scale-105 transition flex flex-col items-center">
+                    <div class="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center text-5xl mb-3">🦁</div>
+                    <h3 class="text-2xl font-black text-emerald-700">6 Yaş Profili</h3>
+                    <p class="text-sm font-semibold text-slate-500 mt-1">Bol Resimli & Sesli Kartlar</p>
+                </div>
+
+                <!-- 9 Yaş Profili -->
+                <div onclick="selectProfile('age9')" class="bg-white border-4 border-indigo-400 hover:border-indigo-500 rounded-3xl p-6 shadow-lg cursor-pointer transform hover:scale-105 transition flex flex-col items-center">
+                    <div class="w-24 h-24 bg-indigo-100 rounded-full flex items-center justify-center text-5xl mb-3">🚀</div>
+                    <h3 class="text-2xl font-black text-indigo-700">9 Yaş Profili</h3>
+                    <p class="text-sm font-semibold text-slate-500 mt-1">Hızlı Kartlar & Okuma Modu</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. EKRAN: PAKET LİSTESİ -->
+        <section id="packages-screen" class="screen hidden space-y-4">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm">
+                <div class="flex items-center gap-3">
+                    <span id="active-profile-icon" class="text-3xl">🦁</span>
+                    <div>
+                        <h2 id="active-profile-title" class="font-extrabold text-lg">6 Yaş Profili</h2>
+                        <p class="text-xs text-slate-500 font-semibold">10 kelimelik paketini seç ve başla</p>
+                    </div>
+                </div>
+                <button onclick="showScreen('profile-screen')" class="text-sm font-bold text-indigo-600 hover:underline">Değiştir</button>
+            </div>
+
+            <div id="packages-container" class="space-y-3">
+                <!-- Paketler buraya dinamik gelecek -->
+            </div>
+        </section>
+
+        <!-- 3. EKRAN: KART ÇALIŞMA EKRANI -->
+        <section id="study-screen" class="screen hidden space-y-5">
+            <!-- Üst İlerleme Çubuğu -->
+            <div class="flex items-center justify-between gap-4">
+                <button onclick="showScreen('packages-screen')" class="bg-white px-3 py-1.5 rounded-xl font-bold text-slate-600 shadow-sm">← Çıkış</button>
+                <div class="flex-1 bg-slate-200 h-3 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <span id="progress-text" class="font-extrabold text-sm text-slate-600">1/10</span>
+            </div>
+
+            <!-- Etkileşimli Kart -->
+            <div class="perspective w-full h-80 sm:h-96 cursor-pointer" onclick="flipCard()">
+                <div id="flashcard-inner" class="card-inner relative w-full h-full">
+                    
+                    <!-- ÖN YÜZ (Sadece İngilizce Kelime + Ses Butonu) -->
+                    <div class="card-front absolute w-full h-full bg-white rounded-3xl shadow-xl border-4 border-indigo-100 p-6 flex flex-col items-center justify-between">
+                        <div class="w-full flex justify-between items-center">
+                            <span id="repeat-badge" class="hidden bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-1 rounded-full">🔁 Tekrar Sorusu</span>
+                            <button onclick="event.stopPropagation(); speakCurrent('en')" class="ml-auto bg-indigo-100 hover:bg-indigo-200 text-indigo-700 p-3 rounded-full text-2xl transition" title="Dinle">
+                                🔊
+                            </button>
+                        </div>
+
+                        <div class="flex flex-col items-center text-center my-auto px-2">
+                            <h3 id="card-en" class="text-3xl sm:text-4xl font-black text-slate-800 tracking-wide">Apple</h3>
+                        </div>
+
+                        <p class="text-xs font-bold text-slate-400">Anlamını ve resmini görmek için karta dokun 👆</p>
+                    </div>
+
+                    <!-- ARKA YÜZ (Türkçe Anlam + Görsel + Ses) -->
+                    <div class="card-back absolute w-full h-full bg-indigo-600 text-white rounded-3xl shadow-xl p-6 flex flex-col items-center justify-between">
+                        <div class="w-full flex justify-end">
+                            <button onclick="event.stopPropagation(); speakCurrent('tr')" class="bg-indigo-500 hover:bg-indigo-400 text-white p-3 rounded-full text-2xl transition" title="Türkçesini Dinle">
+                                🔊
+                            </button>
+                        </div>
+
+                        <div class="flex flex-col items-center text-center my-auto px-2">
+                            <div id="card-emoji-back" class="text-7xl sm:text-8xl mb-3">🍎</div>
+                            <h3 id="card-tr" class="text-2xl sm:text-3xl font-black tracking-wide">Elma</h3>
+                            <p id="card-en-sub" class="text-indigo-200 font-bold mt-2 text-base">Apple</p>
+                        </div>
+
+                        <p class="text-xs font-bold text-indigo-200">Aşağıdan durumunu seç 👇</p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Cevap Butonları -->
+            <div class="grid grid-cols-2 gap-4 pt-2">
+                <button onclick="handleAnswer(false)" class="bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-extrabold py-4 rounded-2xl shadow-md text-lg flex flex-col items-center justify-center transition">
+                    <span>🤔 Hatırlayamadım</span>
+                    <span class="text-xs font-semibold opacity-90">(Tekrar sorulsun)</span>
+                </button>
+                <button onclick="handleAnswer(true)" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-extrabold py-4 rounded-2xl shadow-md text-lg flex flex-col items-center justify-center transition">
+                    <span>🌟 Biliyorum!</span>
+                    <span class="text-xs font-semibold opacity-90">(Harikasın)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. EKRAN: EBEVEYN & YÜKLEME PANELİ -->
+        <section id="parent-screen" class="screen hidden space-y-6 pb-10">
+            <div class="flex items-center justify-between">
+                <h2 class="text-2xl font-extrabold text-slate-800">Ebeveyn Kontrol Paneli</h2>
+                <button onclick="showScreen('profile-screen')" class="bg-white px-3 py-1.5 rounded-xl font-bold text-slate-600 shadow-sm">← Geri</button>
+            </div>
+
+            <!-- Fotoğraf / PDF / Metin Yükleme Kartı -->
+            <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
+                <h3 class="font-extrabold text-lg text-indigo-700">📸 Fotoğraf, PDF veya Metinden Kelime Yükle</h3>
+                
+                <!-- Hedef Çocuk Seçimi -->
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-500 uppercase mb-1.5">Bu Kelime Listesi Hangi Çocuk İçin?</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="target-child" value="age6" checked class="peer sr-only">
+                            <div class="text-center py-2.5 px-2 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 font-extrabold text-xs sm:text-sm text-slate-600 peer-checked:text-emerald-700 transition">
+                                🦁 6 Yaş
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="target-child" value="age9" class="peer sr-only">
+                            <div class="text-center py-2.5 px-2 rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 font-extrabold text-xs sm:text-sm text-slate-600 peer-checked:text-indigo-700 transition">
+                                🚀 9 Yaş
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="target-child" value="both" class="peer sr-only">
+                            <div class="text-center py-2.5 px-2 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 font-extrabold text-xs sm:text-sm text-slate-600 peer-checked:text-amber-700 transition">
+                                🦁🚀 İkisi de
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <input type="text" id="list-title" placeholder="Paket Başlığı (Örn: 1. Ünite Okul Eşyaları)" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold">
+                
+                <div class="border-2 border-dashed border-indigo-300 rounded-2xl p-5 text-center bg-indigo-50/50">
+                    <input type="file" id="file-input" accept="image/*,application/pdf,.pdf" class="hidden" onchange="handleFileSelect(event)">
+                    <label for="file-input" class="cursor-pointer flex flex-col items-center">
+                        <span class="text-4xl mb-2">📄</span>
+                        <span id="file-name-label" class="font-bold text-indigo-600">Fotoğraf veya PDF Seçmek İçin Dokun</span>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-500 uppercase mb-1">VEYA METİN OLARAK YAPIŞTIR (İsteğe Bağlı)</label>
+                    <textarea id="raw-text-input" rows="3" placeholder="Dosya seçmek yerine kelime listesini buraya da yapıştırabilirsiniz..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"></textarea>
+                </div>
+
+                <button id="extract-btn" onclick="processInputWithGemini()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-xl shadow transition">
+                    ✨ Kelimeleri Ayıkla ve Paket Oluştur
+                </button>
+                <div id="status-msg" class="text-sm font-bold text-center p-3 rounded-xl hidden"></div>
+            </div>
+
+            <!-- Kayıtlı Paketleri Yönetme / Silme -->
+            <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-extrabold text-lg text-slate-800">🗂️ Yüklenen Paketleri Yönet</h3>
+                    <span id="total-pkg-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 Paket</span>
+                </div>
+                <p class="text-xs text-slate-500">İstemediğiniz kelime paketlerini buradan silebilirsiniz. Silinen paketler buluttan da kaldırılır.</p>
+                
+                <div id="manage-packages-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                    <!-- Yönetilebilir paket listesi buraya gelecek -->
+                </div>
+            </div>
+
+            <!-- Ayarlar: Gemini API Anahtarı -->
+            <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
+                <h3 class="font-extrabold text-lg text-slate-800">⚙️ Yapay Zeka Ayarı</h3>
+                <p class="text-xs text-emerald-700 font-bold bg-emerald-50 p-2.5 rounded-xl">☁️ Bulut veritabanı (kelime-ezber-6790e) uygulamaya otomatik bağlandı.</p>
+                
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-500 uppercase mb-1">Google Gemini API Anahtarı</label>
+                    <input type="password" id="gemini-key" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                </div>
+
+                <button id="save-settings-btn" type="button" onclick="saveSettings()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm transition">
+                    API Anahtarını Kaydet
+                </button>
+                <p id="settings-status" class="text-xs font-extrabold text-center hidden"></p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- GÖMÜLÜ FIREBASE YAPILANDIRMASI ---
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBHy_dTOLoJ2qOICSwsleyAwRoIIGewV-s",
+            authDomain: "kelime-ezber-6790e.firebaseapp.com",
+            projectId: "kelime-ezber-6790e",
+            storageBucket: "kelime-ezber-6790e.firebasestorage.app",
+            messagingSenderId: "301674364988",
+            appId: "1:301674364988:web:3cd58d915bf1d2bd130339",
+            measurementId: "G-H16C4SL72T"
+        };
+
+        // --- UYGULAMA DURUMU (STATE) ---
+        let appData = {
+            packages: [
+                {
+                    id: 'demo-1',
+                    title: 'Örnek Paket: Meyveler ve Hayvanlar',
+                    targetProfile: 'both',
+                    words: [
+                        { en: 'Apple', tr: 'Elma', emoji: '🍎' },
+                        { en: 'Lion', tr: 'Aslan', emoji: '🦁' },
+                        { en: 'Dog', tr: 'Köpek', emoji: '🐶' },
+                        { en: 'Cat', tr: 'Kedi', emoji: '🐱' },
+                        { en: 'Banana', tr: 'Muz', emoji: '🍌' },
+                        { en: 'Bird', tr: 'Kuş', emoji: '🐦' },
+                        { en: 'Fish', tr: 'Balık', emoji: '🐟' },
+                        { en: 'Elephant', tr: 'Fil', emoji: '🐘' },
+                        { en: 'Sun', tr: 'Güneş', emoji: '☀️' },
+                        { en: 'Car', tr: 'Araba', emoji: '🚗' }
+                    ],
+                    progress: { age6: { level: 0, nextReview: 0 }, age9: { level: 0, nextReview: 0 } }
+                }
+            ]
+        };
+
+        let cachedGeminiKey = '';
+        let currentProfile = 'age6';
+        let activePackage = null;
+        let studyQueue = [];
+        let currentIndex = 0;
+        let isFlipped = false;
+        let db = null;
+
+        // --- BAŞLANGIÇ YÜKLEMESİ ---
+        window.onload = () => {
+            loadSettings();
+            loadData();
+            initFirebase();
+        };
+
+        function loadSettings() {
+            try {
+                const gKey = localStorage.getItem('gemini_api_key') || '';
+                cachedGeminiKey = gKey;
+                const input = document.getElementById('gemini-key');
+                if (input && gKey) input.value = gKey;
+            } catch (e) {}
+        }
+
+        function saveSettings() {
+            const input = document.getElementById('gemini-key');
+            const statusEl = document.getElementById('settings-status');
+            const btn = document.getElementById('save-settings-btn');
+            const gKey = input ? input.value.trim() : '';
+
+            if (!gKey) {
+                statusEl.textContent = '⚠️ Lütfen önce kutuya bir API anahtarı yapıştırın.';
+                statusEl.className = 'text-xs font-extrabold text-center text-rose-600 block';
+                return;
+            }
+
+            cachedGeminiKey = gKey;
+            try { localStorage.setItem('gemini_api_key', gKey); } catch (e) {}
+
+            btn.textContent = '✅ Kaydedildi!';
+            btn.className = 'w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm transition';
+            statusEl.textContent = '✅ API Anahtarı kaydedildi!';
+            statusEl.className = 'text-xs font-extrabold text-center text-emerald-600 block';
+
+            setTimeout(() => {
+                btn.textContent = 'API Anahtarını Kaydet';
+                btn.className = 'w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm transition';
+            }, 2500);
+        }
+
+        function initFirebase() {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
+                }
+                db = firebase.firestore();
+                
+                db.collection('word_app').doc('shared_data').onSnapshot((doc) => {
+                    document.getElementById('sync-badge').textContent = '☁️ Bulut Aktif';
+                    document.getElementById('sync-badge').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                    
+                    if (doc.exists && doc.data().packages) {
+                        appData.packages = doc.data().packages;
+                        renderPackages();
+                        renderManagePackages();
+                    } else {
+                        saveData();
+                    }
+                }, (error) => {
+                    document.getElementById('sync-badge').textContent = '⚠️ Veritabanı Kapalı';
+                    document.getElementById('sync-badge').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+                });
+            } catch (e) {}
+        }
+
+        async function saveData() {
+            try { localStorage.setItem('kelime_dostu_data', JSON.stringify(appData)); } catch (e) {}
+            if (db) {
+                try { await db.collection('word_app').doc('shared_data').set(appData); } catch (e) {}
+            }
+        }
+
+        function loadData() {
+            try {
+                const local = localStorage.getItem('kelime_dostu_data');
+                if (local) appData = JSON.parse(local);
+            } catch (e) {}
+        }
+
+        // --- EKRAN YÖNETİMİ ---
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+            if (screenId === 'packages-screen') renderPackages();
+            if (screenId === 'parent-screen') renderManagePackages();
+        }
+
+        function selectProfile(profile) {
+            currentProfile = profile;
+            document.getElementById('active-profile-icon').textContent = profile === 'age6' ? '🦁' : '🚀';
+            document.getElementById('active-profile-title').textContent = profile === 'age6' ? '6 Yaş Profili (Sesli & Görselli)' : '9 Yaş Profili';
+            showScreen('packages-screen');
+        }
+
+        // --- ÇOCUK EKRANI: SADECE KENDİ PAKETLERİNİ LİSTELEME ---
+        function renderPackages() {
+            const container = document.getElementById('packages-container');
+            if (!container) return;
+            container.innerHTML = '';
+            const now = Date.now();
+
+            // Aktif çocuğa ait olan veya "both" (ortak) işaretli paketleri filtrele
+            const filteredPackages = appData.packages.filter(pkg => {
+                const target = pkg.targetProfile || 'both';
+                return target === 'both' || target === currentProfile;
+            });
+
+            if (filteredPackages.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-8 rounded-3xl text-center space-y-2 shadow-sm">
+                        <span class="text-4xl">📭</span>
+                        <h4 class="font-extrabold text-slate-700">Bu profil için henüz kelime paketi yok</h4>
+                        <p class="text-xs text-slate-500">Sağ üstteki Ebeveyn / Yükle bölümünden bu profile özel kelime ekleyebilirsiniz.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredPackages.forEach((pkg) => {
+                const prog = (pkg.progress && pkg.progress[currentProfile]) || { level: 0, nextReview: 0 };
+                const isDue = prog.level > 0 && now >= prog.nextReview;
+                
+                let badgeHtml = `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">Yeni Paket</span>`;
+                if (isDue) {
+                    badgeHtml = `<span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 animate-pulse">⏰ Tekrar Zamanı!</span>`;
+                } else if (prog.level > 0) {
+                    const hoursLeft = Math.max(1, Math.round((prog.nextReview - now) / (1000 * 60 * 60)));
+                    badgeHtml = `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">✅ Tamamlandı (${hoursLeft}s sonra tekrar)</span>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = 'bg-white p-4 rounded-2xl shadow-sm border-2 border-transparent hover:border-indigo-300 cursor-pointer flex items-center justify-between transition';
+                card.onclick = () => startStudy(pkg);
+                card.innerHTML = `
+                    <div>
+                        <h4 class="font-extrabold text-slate-800">${pkg.title}</h4>
+                        <p class="text-xs font-semibold text-slate-500 mt-0.5">${pkg.words.length} Kelime</p>
+                    </div>
+                    <div>${badgeHtml}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // --- EBEVEYN PANELİ: PAKET YÖNETİMİ VE SİLME ---
+        function renderManagePackages() {
+            const listEl = document.getElementById('manage-packages-list');
+            const countEl = document.getElementById('total-pkg-count');
+            if (!listEl) return;
+
+            countEl.textContent = `${appData.packages.length} Paket`;
+            listEl.innerHTML = '';
+
+            if (appData.packages.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-center text-slate-400 py-4">Henüz kayıtlı paket bulunmuyor.</p>`;
+                return;
+            }
+
+            appData.packages.forEach((pkg) => {
+                const target = pkg.targetProfile || 'both';
+                let targetBadge = `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">🦁🚀 Ortak</span>`;
+                if (target === 'age6') targetBadge = `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">🦁 6 Yaş</span>`;
+                if (target === 'age9') targetBadge = `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800">🚀 9 Yaş</span>`;
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200 gap-2';
+                row.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 mb-0.5">
+                            ${targetBadge}
+                            <span class="text-xs text-slate-400 font-bold">${pkg.words.length} kelime</span>
+                        </div>
+                        <p class="font-bold text-sm text-slate-800 truncate">${pkg.title}</p>
+                    </div>
+                    <button type="button" onclick="deletePackage('${pkg.id}')" class="bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white font-extrabold px-3 py-2 rounded-xl text-xs transition shrink-0">
+                        🗑️ Sil
+                    </button>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        async function deletePackage(pkgId) {
+            appData.packages = appData.packages.filter(p => p.id !== pkgId);
+            await saveData();
+            renderManagePackages();
+            renderPackages();
+        }
+
+        // --- KART ÇALIŞMA AKIŞI ---
+        function startStudy(pkg) {
+            activePackage = pkg;
+            studyQueue = pkg.words.map(w => ({ ...w, isRepeat: false }));
+            currentIndex = 0;
+            showScreen('study-screen');
+            loadCard();
+        }
+
+        function loadCard() {
+            if (currentIndex >= studyQueue.length) {
+                finishPackage();
+                return;
+            }
+
+            isFlipped = false;
+            document.getElementById('flashcard-inner').classList.remove('card-flipped');
+            
+            const word = studyQueue[currentIndex];
+            const isAge6 = currentProfile === 'age6';
+
+            const backEmoji = document.getElementById('card-emoji-back');
+            backEmoji.textContent = word.emoji || '📘';
+            backEmoji.className = isAge6 ? 'text-8xl mb-3' : 'text-6xl mb-3 opacity-90';
+
+            document.getElementById('card-en').textContent = word.en;
+            document.getElementById('card-tr').textContent = word.tr;
+            document.getElementById('card-en-sub').textContent = word.en;
+
+            const repBadge = document.getElementById('repeat-badge');
+            if (word.isRepeat) repBadge.classList.remove('hidden');
+            else repBadge.classList.add('hidden');
+
+            const pct = Math.round((currentIndex / studyQueue.length) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-text').textContent = `${currentIndex + 1}/${studyQueue.length}`;
+
+            setTimeout(() => speakCurrent('en'), 300);
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            const inner = document.getElementById('flashcard-inner');
+            if (isFlipped) {
+                inner.classList.add('card-flipped');
+                if (currentProfile === 'age6') speakCurrent('tr');
+            } else {
+                inner.classList.remove('card-flipped');
+            }
+        }
+
+        function handleAnswer(known) {
+            const currentWord = studyQueue[currentIndex];
+            if (!known) {
+                studyQueue.push({ ...currentWord, isRepeat: true });
+            }
+            currentIndex++;
+            loadCard();
+        }
+
+        function finishPackage() {
+            if (!activePackage.progress) activePackage.progress = { age6: { level: 0, nextReview: 0 }, age9: { level: 0, nextReview: 0 } };
+            const prog = activePackage.progress[currentProfile];
+            prog.level += 1;
+            const days = prog.level === 1 ? 1 : (prog.level === 2 ? 3 : 7);
+            prog.nextReview = Date.now() + (days * 24 * 60 * 60 * 1000);
+
+            saveData();
+            showScreen('packages-screen');
+        }
+
+        // --- SESLİ OKUMA (TEXT-TO-SPEECH) ---
+        function speakCurrent(lang) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const word = studyQueue[currentIndex];
+            const utterance = new SpeechSynthesisUtterance(lang === 'en' ? word.en : word.tr);
+            utterance.lang = lang === 'en' ? 'en-US' : 'tr-TR';
+            utterance.rate = currentProfile === 'age6' ? 0.85 : 0.95;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // --- GEMINI İLE FOTOĞRAF / PDF / METİN OKUMA VE PAKETLEME ---
+        let selectedFile = null;
+
+        function handleFileSelect(e) {
+            selectedFile = e.target.files[0];
+            if (selectedFile) {
+                document.getElementById('file-name-label').textContent = `Seçildi: ${selectedFile.name}`;
+            }
+        }
+
+        function showStatus(msg, type) {
+            const status = document.getElementById('status-msg');
+            status.classList.remove('hidden', 'bg-amber-50', 'text-amber-700', 'bg-rose-50', 'text-rose-700', 'bg-emerald-50', 'text-emerald-700');
+            if (type === 'error') status.classList.add('bg-rose-50', 'text-rose-700');
+            else if (type === 'success') status.classList.add('bg-emerald-50', 'text-emerald-700');
+            else status.classList.add('bg-amber-50', 'text-amber-700');
+            status.textContent = msg;
+        }
+
+        async function processInputWithGemini() {
+            const inputVal = document.getElementById('gemini-key').value.trim();
+            const apiKey = inputVal || cachedGeminiKey;
+            const rawTextInput = document.getElementById('raw-text-input').value.trim();
+            const targetChild = document.querySelector('input[name="target-child"]:checked')?.value || 'age6';
+
+            if (!apiKey) {
+                showStatus('⚠️ Lütfen önce aşağıdan Google Gemini API anahtarınızı girin.', 'error');
+                return;
+            }
+            if (!selectedFile && !rawTextInput) {
+                showStatus('⚠️ Lütfen bir fotoğraf/PDF seçin veya metin kutusuna kelimeleri yapıştırın.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('extract-btn');
+            btn.disabled = true;
+            showStatus('⏳ Yapay zeka listeyi okuyor ve 10\'lu paketler hazırlıyor...', 'loading');
+
+            try {
+                const prompt = `Bu belgedeki veya metindeki tüm İngilizce kelimeleri ve ifadeleri (cümle kalıpları dahil) Türkçe anlamlarıyla birlikte çıkar. 
+                Tema başlıklarını (Theme 1 vb.) kelime olarak ekleme.
+                Eğer yanında Türkçe anlamı yazmıyorsa, en yaygın çocuk dostu Türkçe anlamını sen ekle.
+                Ayrıca 6 yaşındaki bir çocuğun anlaması için her maddeye en uygun TEK BİR emoji seç.
+                Sadece saf JSON dizisi döndür, başka hiçbir açıklama yazma:
+                [{"en": "School", "tr": "Okul", "emoji": "🏫"}]`;
+
+                const parts = [{ text: prompt }];
+
+                if (selectedFile) {
+                    const base64Data = await fileToBase64(selectedFile);
+                    let mimeType = selectedFile.type;
+                    if (!mimeType || mimeType === '') {
+                        if (selectedFile.name.toLowerCase().endsWith('.pdf')) mimeType = 'application/pdf';
+                        else mimeType = 'image/jpeg';
+                    }
+                    parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
+                } else {
+                    parts.push({ text: "İşte kelime listesi:\n" + rawTextInput });
+                }
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts }] })
+                });
+
+                const result = await response.json();
+
+                if (result.error) {
+                    throw new Error(`API Hatası (${result.error.code}): ${result.error.message}`);
+                }
+
+                if (!result.candidates || !result.candidates[0]?.content?.parts?.[0]?.text) {
+                    throw new Error('Yapay zekadan boş yanıt döndü. Dosya okunamamış olabilir.');
+                }
+
+                let rawText = result.candidates[0].content.parts[0].text;
+                
+                const startIdx = rawText.indexOf('[');
+                const endIdx = rawText.lastIndexOf(']');
+                if (startIdx === -1 || endIdx === -1) {
+                    throw new Error('Liste formatı ayrıştırılamadı.');
+                }
+                const jsonStr = rawText.substring(startIdx, endIdx + 1);
+                const allWords = JSON.parse(jsonStr);
+
+                if (!Array.isArray(allWords) || allWords.length === 0) {
+                    throw new Error('Listede hiç kelime bulunamadı.');
+                }
+
+                const baseTitle = document.getElementById('list-title').value.trim() || 'Yeni Kelime Listesi';
+                let createdCount = 0;
+
+                const totalPackages = Math.ceil(allWords.length / 10);
+                for (let p = totalPackages - 1; p >= 0; p--) {
+                    const chunk = allWords.slice(p * 10, (p + 1) * 10);
+                    createdCount++;
+                    appData.packages.unshift({
+                        id: 'pkg-' + Date.now() + '-' + (p + 1),
+                        title: `${baseTitle} (Paket ${p + 1})`,
+                        targetProfile: targetChild,
+                        words: chunk,
+                        progress: { age6: { level: 0, nextReview: 0 }, age9: { level: 0, nextReview: 0 } }
+                    });
+                }
+
+                await saveData();
+                renderManagePackages();
+                showStatus(`✅ Tamamlandı! Toplam ${allWords.length} kelime ${createdCount} paket haline getirildi.`, 'success');
+                selectedFile = null;
+                document.getElementById('raw-text-input').value = '';
+                document.getElementById('file-name-label').textContent = 'Fotoğraf veya PDF Seçmek İçin Dokun';
+            } catch (err) {
+                console.error(err);
+                showStatus('❌ ' + (err.message || 'Bilinmeyen bir hata oluştu.'), 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = error => reject(error);
+            });
+        }
+    </script>
+</body>
+</html>
