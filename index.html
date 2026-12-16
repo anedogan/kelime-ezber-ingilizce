@@ -12,7 +12,7 @@
     <style>
         body { font-family: 'Nunito', sans-serif; background-color: #f0f7ff; user-select: none; }
         .perspective { perspective: 1000px; }
-        .card-inner { transition: transform 0.5s; transform-style: preserve-3d; }
+        .card-inner { transition: transform 0.45s; transform-style: preserve-3d; }
         .card-flipped { transform: rotateY(180deg); }
         .card-front, .card-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
         .card-back { transform: rotateY(180deg); }
@@ -28,7 +28,7 @@
         </div>
         <div class="flex items-center gap-2">
             <span id="sync-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Bağlanıyor...</span>
-            <button onclick="showScreen('parent-screen')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-xl text-sm transition">
+            <button type="button" onclick="showScreen('parent-screen')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-xl text-sm transition">
                 👨‍👩‍👧‍👦 Ebeveyn / Yükle
             </button>
         </div>
@@ -64,22 +64,23 @@
                     <span id="active-profile-icon" class="text-3xl">🦁</span>
                     <div>
                         <h2 id="active-profile-title" class="font-extrabold text-lg">6 Yaş Profili</h2>
-                        <p class="text-xs text-slate-500 font-semibold">10 kelimelik paketini seç ve başla</p>
+                        <p class="text-xs text-slate-500 font-semibold">Paketini seç ve karışık sırayla çalışmaya başla</p>
                     </div>
                 </div>
-                <button onclick="showScreen('profile-screen')" class="text-sm font-bold text-indigo-600 hover:underline">Değiştir</button>
+                <button type="button" onclick="showScreen('profile-screen')" class="text-sm font-bold text-indigo-600 hover:underline">Değiştir</button>
             </div>
 
-            <div id="packages-container" class="space-y-3">
-                <!-- Paketler buraya dinamik gelecek -->
-            </div>
+            <!-- ZORLANILAN KELİMELER ÖZEL MENÜSÜ -->
+            <div id="difficult-words-banner" class="hidden"></div>
+
+            <div id="packages-container" class="space-y-3"></div>
         </section>
 
         <!-- 3. EKRAN: KART ÇALIŞMA EKRANI -->
         <section id="study-screen" class="screen hidden space-y-5">
             <!-- Üst İlerleme Çubuğu -->
             <div class="flex items-center justify-between gap-4">
-                <button onclick="showScreen('packages-screen')" class="bg-white px-3 py-1.5 rounded-xl font-bold text-slate-600 shadow-sm">← Çıkış</button>
+                <button type="button" onclick="showScreen('packages-screen')" class="bg-white px-3 py-1.5 rounded-xl font-bold text-slate-600 shadow-sm">← Çıkış</button>
                 <div class="flex-1 bg-slate-200 h-3 rounded-full overflow-hidden">
                     <div id="progress-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
                 </div>
@@ -90,11 +91,14 @@
             <div class="perspective w-full h-80 sm:h-96 cursor-pointer" onclick="flipCard()">
                 <div id="flashcard-inner" class="card-inner relative w-full h-full">
                     
-                    <!-- ÖN YÜZ (Sadece İngilizce Kelime + Ses Butonu) -->
+                    <!-- ÖN YÜZ -->
                     <div class="card-front absolute w-full h-full bg-white rounded-3xl shadow-xl border-4 border-indigo-100 p-6 flex flex-col items-center justify-between">
-                        <div class="w-full flex justify-between items-center">
-                            <span id="repeat-badge" class="hidden bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-1 rounded-full">🔁 Tekrar Sorusu</span>
-                            <button onclick="event.stopPropagation(); speakCurrent('en')" class="ml-auto bg-indigo-100 hover:bg-indigo-200 text-indigo-700 p-3 rounded-full text-2xl transition" title="Dinle">
+                        <div class="w-full flex justify-between items-center gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span id="repeat-badge" class="hidden bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-1 rounded-full">🔁 Tekrar Sorusu</span>
+                                <span id="difficult-mode-badge" class="hidden bg-rose-100 text-rose-700 text-xs font-extrabold px-2.5 py-1 rounded-full">🎯 Zorlanılan Kelime</span>
+                            </div>
+                            <button type="button" onclick="event.stopPropagation(); speakCurrent('en')" class="ml-auto bg-indigo-100 hover:bg-indigo-200 text-indigo-700 p-3 rounded-full text-2xl transition shrink-0" title="Dinle">
                                 🔊
                             </button>
                         </div>
@@ -106,10 +110,10 @@
                         <p class="text-xs font-bold text-slate-400">Anlamını ve resmini görmek için karta dokun 👆</p>
                     </div>
 
-                    <!-- ARKA YÜZ (Türkçe Anlam + Görsel + Ses) -->
+                    <!-- ARKA YÜZ -->
                     <div class="card-back absolute w-full h-full bg-indigo-600 text-white rounded-3xl shadow-xl p-6 flex flex-col items-center justify-between">
                         <div class="w-full flex justify-end">
-                            <button onclick="event.stopPropagation(); speakCurrent('tr')" class="bg-indigo-500 hover:bg-indigo-400 text-white p-3 rounded-full text-2xl transition" title="Türkçesini Dinle">
+                            <button type="button" onclick="event.stopPropagation(); speakCurrent('tr')" class="bg-indigo-500 hover:bg-indigo-400 text-white p-3 rounded-full text-2xl transition" title="Türkçesini Dinle">
                                 🔊
                             </button>
                         </div>
@@ -128,13 +132,13 @@
 
             <!-- Cevap Butonları -->
             <div class="grid grid-cols-2 gap-4 pt-2">
-                <button onclick="handleAnswer(false)" class="bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-extrabold py-4 rounded-2xl shadow-md text-lg flex flex-col items-center justify-center transition">
+                <button type="button" onclick="handleAnswer(false)" class="bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-extrabold py-4 rounded-2xl shadow-md text-lg flex flex-col items-center justify-center transition">
                     <span>🤔 Hatırlayamadım</span>
-                    <span class="text-xs font-semibold opacity-90">(Tekrar sorulsun)</span>
+                    <span id="miss-subtext" class="text-xs font-semibold opacity-90">(Tekrar sorulsun)</span>
                 </button>
-                <button onclick="handleAnswer(true)" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-extrabold py-4 rounded-2xl shadow-md text-lg flex flex-col items-center justify-center transition">
+                <button type="button" onclick="handleAnswer(true)" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-extrabold py-4 rounded-2xl shadow-md text-lg flex flex-col items-center justify-center transition">
                     <span>🌟 Biliyorum!</span>
-                    <span class="text-xs font-semibold opacity-90">(Harikasın)</span>
+                    <span id="known-subtext" class="text-xs font-semibold opacity-90">(Harikasın)</span>
                 </button>
             </div>
         </section>
@@ -143,14 +147,13 @@
         <section id="parent-screen" class="screen hidden space-y-6 pb-10">
             <div class="flex items-center justify-between">
                 <h2 class="text-2xl font-extrabold text-slate-800">Ebeveyn Kontrol Paneli</h2>
-                <button onclick="showScreen('profile-screen')" class="bg-white px-3 py-1.5 rounded-xl font-bold text-slate-600 shadow-sm">← Geri</button>
+                <button type="button" onclick="showScreen('profile-screen')" class="bg-white px-3 py-1.5 rounded-xl font-bold text-slate-600 shadow-sm">← Geri</button>
             </div>
 
             <!-- Fotoğraf / PDF / Metin Yükleme Kartı -->
             <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
                 <h3 class="font-extrabold text-lg text-indigo-700">📸 Fotoğraf, PDF veya Metinden Kelime Yükle</h3>
                 
-                <!-- Hedef Çocuk Seçimi -->
                 <div>
                     <label class="block text-xs font-extrabold text-slate-500 uppercase mb-1.5">Bu Kelime Listesi Hangi Çocuk İçin?</label>
                     <div class="grid grid-cols-3 gap-2">
@@ -190,7 +193,7 @@
                     <textarea id="raw-text-input" rows="3" placeholder="Dosya seçmek yerine kelime listesini buraya da yapıştırabilirsiniz..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"></textarea>
                 </div>
 
-                <button id="extract-btn" onclick="processInputWithGemini()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-xl shadow transition">
+                <button type="button" id="extract-btn" onclick="processInputWithGemini()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-xl shadow transition">
                     ✨ Kelimeleri Ayıkla ve Paket Oluştur
                 </button>
                 <div id="status-msg" class="text-sm font-bold text-center p-3 rounded-xl hidden"></div>
@@ -204,9 +207,7 @@
                 </div>
                 <p class="text-xs text-slate-500">İstemediğiniz kelime paketlerini buradan silebilirsiniz. Silinen paketler buluttan da kaldırılır.</p>
                 
-                <div id="manage-packages-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                    <!-- Yönetilebilir paket listesi buraya gelecek -->
-                </div>
+                <div id="manage-packages-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
             </div>
 
             <!-- Ayarlar: Gemini API Anahtarı -->
@@ -229,7 +230,6 @@
     </main>
 
     <script>
-        // --- GÖMÜLÜ FIREBASE YAPILANDIRMASI ---
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyBHy_dTOLoJ2qOICSwsleyAwRoIIGewV-s",
             authDomain: "kelime-ezber-6790e.firebaseapp.com",
@@ -240,8 +240,11 @@
             measurementId: "G-H16C4SL72T"
         };
 
-        // --- UYGULAMA DURUMU (STATE) ---
         let appData = {
+            difficultWords: {
+                age6: [],
+                age9: []
+            },
             packages: [
                 {
                     id: 'demo-1',
@@ -267,17 +270,36 @@
         let cachedGeminiKey = '';
         let currentProfile = 'age6';
         let activePackage = null;
+        let isStudyingDifficult = false;
         let studyQueue = [];
+        let sessionMisses = {};
         let currentIndex = 0;
         let isFlipped = false;
+        let isTransitioning = false;
         let db = null;
 
-        // --- BAŞLANGIÇ YÜKLEMESİ ---
-        window.onload = () => {
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function ensureDifficultStructures() {
+            if (!appData.difficultWords || typeof appData.difficultWords !== 'object') {
+                appData.difficultWords = { age6: [], age9: [] };
+            }
+            if (!Array.isArray(appData.difficultWords.age6)) appData.difficultWords.age6 = [];
+            if (!Array.isArray(appData.difficultWords.age9)) appData.difficultWords.age9 = [];
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
             loadSettings();
             loadData();
             initFirebase();
-        };
+        });
 
         function loadSettings() {
             try {
@@ -322,24 +344,34 @@
                 db = firebase.firestore();
                 
                 db.collection('word_app').doc('shared_data').onSnapshot((doc) => {
-                    document.getElementById('sync-badge').textContent = '☁️ Bulut Aktif';
-                    document.getElementById('sync-badge').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                    const badge = document.getElementById('sync-badge');
+                    if (badge) {
+                        badge.textContent = '☁️ Bulut Aktif';
+                        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                    }
                     
                     if (doc.exists && doc.data().packages) {
-                        appData.packages = doc.data().packages;
+                        const data = doc.data();
+                        appData.packages = data.packages;
+                        appData.difficultWords = data.difficultWords || { age6: [], age9: [] };
+                        ensureDifficultStructures();
                         renderPackages();
                         renderManagePackages();
                     } else {
                         saveData();
                     }
-                }, (error) => {
-                    document.getElementById('sync-badge').textContent = '⚠️ Veritabanı Kapalı';
-                    document.getElementById('sync-badge').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+                }, () => {
+                    const badge = document.getElementById('sync-badge');
+                    if (badge) {
+                        badge.textContent = '⚠️ Çevrimdışı Mod';
+                        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+                    }
                 });
             } catch (e) {}
         }
 
         async function saveData() {
+            ensureDifficultStructures();
             try { localStorage.setItem('kelime_dostu_data', JSON.stringify(appData)); } catch (e) {}
             if (db) {
                 try { await db.collection('word_app').doc('shared_data').set(appData); } catch (e) {}
@@ -349,36 +381,101 @@
         function loadData() {
             try {
                 const local = localStorage.getItem('kelime_dostu_data');
-                if (local) appData = JSON.parse(local);
+                if (local) {
+                    appData = JSON.parse(local);
+                    ensureDifficultStructures();
+                }
             } catch (e) {}
         }
 
-        // --- EKRAN YÖNETİMİ ---
+        function addDifficultWord(word) {
+            ensureDifficultStructures();
+            const profileKey = currentProfile === 'age9' ? 'age9' : 'age6';
+            const list = appData.difficultWords[profileKey];
+
+            const exists = list.some(item => item.en.trim().toLowerCase() === word.en.trim().toLowerCase());
+            if (!exists) {
+                list.push({
+                    en: word.en,
+                    tr: word.tr,
+                    emoji: word.emoji || '📘'
+                });
+                saveData();
+            }
+        }
+
+        function removeDifficultWord(wordEn) {
+            ensureDifficultStructures();
+            const profileKey = currentProfile === 'age9' ? 'age9' : 'age6';
+            appData.difficultWords[profileKey] = appData.difficultWords[profileKey].filter(
+                item => item.en.trim().toLowerCase() !== wordEn.trim().toLowerCase()
+            );
+            saveData();
+        }
+
         function showScreen(screenId) {
+            isTransitioning = false;
             document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
-            document.getElementById(screenId).classList.remove('hidden');
+            const target = document.getElementById(screenId);
+            if (target) target.classList.remove('hidden');
             if (screenId === 'packages-screen') renderPackages();
             if (screenId === 'parent-screen') renderManagePackages();
         }
 
         function selectProfile(profile) {
-            currentProfile = profile;
-            document.getElementById('active-profile-icon').textContent = profile === 'age6' ? '🦁' : '🚀';
-            document.getElementById('active-profile-title').textContent = profile === 'age6' ? '6 Yaş Profili (Sesli & Görselli)' : '9 Yaş Profili';
+            currentProfile = profile === 'age9' ? 'age9' : 'age6';
+            document.getElementById('active-profile-icon').textContent = currentProfile === 'age6' ? '🦁' : '🚀';
+            document.getElementById('active-profile-title').textContent = currentProfile === 'age6' ? '6 Yaş Profili (Sesli & Görselli)' : '9 Yaş Profili';
             showScreen('packages-screen');
         }
 
-        // --- ÇOCUK EKRANI: SADECE KENDİ PAKETLERİNİ LİSTELEME ---
         function renderPackages() {
+            ensureDifficultStructures();
             const container = document.getElementById('packages-container');
+            const bannerEl = document.getElementById('difficult-words-banner');
             if (!container) return;
+
+            const profileKey = currentProfile === 'age9' ? 'age9' : 'age6';
+            const profileLabel = profileKey === 'age6' ? '6 Yaş' : '9 Yaş';
+            const diffList = appData.difficultWords[profileKey];
+
+            if (bannerEl) {
+                if (diffList.length > 0) {
+                    bannerEl.classList.remove('hidden');
+                    bannerEl.innerHTML = `
+                        <div onclick="startDifficultStudy()" class="bg-gradient-to-r from-rose-500 to-amber-500 text-white p-4 rounded-2xl shadow-md cursor-pointer flex items-center justify-between transform hover:scale-[1.01] transition">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl shrink-0">🎯</div>
+                                <div>
+                                    <h4 class="font-black text-base sm:text-lg">${profileLabel} Zorlanılan Kelimeler</h4>
+                                    <p class="text-xs font-bold text-white/90">Tekrarlarda 3 kez bilemediğin ${diffList.length} kelime burada birikti</p>
+                                </div>
+                            </div>
+                            <span class="bg-white text-rose-600 font-black text-xs px-3 py-2 rounded-xl shadow-sm shrink-0">
+                                Tekrar Et →
+                            </span>
+                        </div>
+                    `;
+                } else {
+                    bannerEl.classList.remove('hidden');
+                    bannerEl.innerHTML = `
+                        <div class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl flex items-center gap-3">
+                            <span class="text-2xl">🏆</span>
+                            <div>
+                                <h4 class="font-extrabold text-sm text-emerald-800">${profileLabel} Zorlanılan Kelimeler Kutusu Tertemiz!</h4>
+                                <p class="text-xs text-emerald-600 font-semibold">Şu an tekrar etmen gereken zor bir kelime yok.</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
             container.innerHTML = '';
             const now = Date.now();
 
-            // Aktif çocuğa ait olan veya "both" (ortak) işaretli paketleri filtrele
             const filteredPackages = appData.packages.filter(pkg => {
                 const target = pkg.targetProfile || 'both';
-                return target === 'both' || target === currentProfile;
+                return target === 'both' || target === profileKey;
             });
 
             if (filteredPackages.length === 0) {
@@ -393,7 +490,7 @@
             }
 
             filteredPackages.forEach((pkg) => {
-                const prog = (pkg.progress && pkg.progress[currentProfile]) || { level: 0, nextReview: 0 };
+                const prog = (pkg.progress && pkg.progress[profileKey]) || { level: 0, nextReview: 0 };
                 const isDue = prog.level > 0 && now >= prog.nextReview;
                 
                 let badgeHtml = `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">Yeni Paket</span>`;
@@ -410,7 +507,7 @@
                 card.innerHTML = `
                     <div>
                         <h4 class="font-extrabold text-slate-800">${pkg.title}</h4>
-                        <p class="text-xs font-semibold text-slate-500 mt-0.5">${pkg.words.length} Kelime</p>
+                        <p class="text-xs font-semibold text-slate-500 mt-0.5">${pkg.words.length} Kelime • 🔀 Karışık Sıra</p>
                     </div>
                     <div>${badgeHtml}</div>
                 `;
@@ -418,7 +515,6 @@
             });
         }
 
-        // --- EBEVEYN PANELİ: PAKET YÖNETİMİ VE SİLME ---
         function renderManagePackages() {
             const listEl = document.getElementById('manage-packages-list');
             const countEl = document.getElementById('total-pkg-count');
@@ -463,11 +559,31 @@
             renderPackages();
         }
 
-        // --- KART ÇALIŞMA AKIŞI ---
         function startStudy(pkg) {
             activePackage = pkg;
-            studyQueue = pkg.words.map(w => ({ ...w, isRepeat: false }));
+            isStudyingDifficult = false;
+            sessionMisses = {};
+            const shuffled = shuffleArray(pkg.words);
+            studyQueue = shuffled.map(w => ({ ...w, isRepeat: false }));
             currentIndex = 0;
+            isTransitioning = false;
+            showScreen('study-screen');
+            loadCard();
+        }
+
+        function startDifficultStudy() {
+            ensureDifficultStructures();
+            const profileKey = currentProfile === 'age9' ? 'age9' : 'age6';
+            const diffList = appData.difficultWords[profileKey];
+            if (diffList.length === 0) return;
+
+            activePackage = null;
+            isStudyingDifficult = true;
+            sessionMisses = {};
+            const shuffled = shuffleArray(diffList);
+            studyQueue = shuffled.map(w => ({ ...w, isRepeat: false }));
+            currentIndex = 0;
+            isTransitioning = false;
             showScreen('study-screen');
             loadCard();
         }
@@ -483,6 +599,8 @@
             
             const word = studyQueue[currentIndex];
             const isAge6 = currentProfile === 'age6';
+            const wordKey = word.en.trim().toLowerCase();
+            const missCount = sessionMisses[wordKey] || 0;
 
             const backEmoji = document.getElementById('card-emoji-back');
             backEmoji.textContent = word.emoji || '📘';
@@ -493,8 +611,30 @@
             document.getElementById('card-en-sub').textContent = word.en;
 
             const repBadge = document.getElementById('repeat-badge');
-            if (word.isRepeat) repBadge.classList.remove('hidden');
-            else repBadge.classList.add('hidden');
+            const diffBadge = document.getElementById('difficult-mode-badge');
+            const knownSub = document.getElementById('known-subtext');
+            const missSub = document.getElementById('miss-subtext');
+
+            if (word.isRepeat) {
+                repBadge.textContent = `🔁 Tekrar Sorusu (${missCount}. hata)`;
+                repBadge.classList.remove('hidden');
+            } else {
+                repBadge.classList.add('hidden');
+            }
+
+            if (isStudyingDifficult) {
+                diffBadge.classList.remove('hidden');
+                knownSub.textContent = '(Zorlanılanlardan çıkar)';
+                missSub.textContent = '(Tekrar sorulsun)';
+            } else {
+                diffBadge.classList.add('hidden');
+                knownSub.textContent = '(Harikasın)';
+                if (missCount === 2) {
+                    missSub.textContent = '(3. hata → Zorlanılanlara girer)';
+                } else {
+                    missSub.textContent = `(Tekrar sorulsun • ${missCount}/3)`;
+                }
+            }
 
             const pct = Math.round((currentIndex / studyQueue.length) * 100);
             document.getElementById('progress-bar').style.width = `${pct}%`;
@@ -504,6 +644,7 @@
         }
 
         function flipCard() {
+            if (isTransitioning) return;
             isFlipped = !isFlipped;
             const inner = document.getElementById('flashcard-inner');
             if (isFlipped) {
@@ -515,37 +656,62 @@
         }
 
         function handleAnswer(known) {
+            if (isTransitioning) return;
+            isTransitioning = true;
+
             const currentWord = studyQueue[currentIndex];
+            const wordKey = currentWord.en.trim().toLowerCase();
+
             if (!known) {
+                sessionMisses[wordKey] = (sessionMisses[wordKey] || 0) + 1;
+                if (sessionMisses[wordKey] >= 3) {
+                    addDifficultWord(currentWord);
+                }
                 studyQueue.push({ ...currentWord, isRepeat: true });
+            } else if (isStudyingDifficult) {
+                removeDifficultWord(currentWord.en);
             }
+
             currentIndex++;
-            loadCard();
+
+            if (isFlipped) {
+                isFlipped = false;
+                document.getElementById('flashcard-inner').classList.remove('card-flipped');
+                setTimeout(() => {
+                    loadCard();
+                    isTransitioning = false;
+                }, 450);
+            } else {
+                loadCard();
+                isTransitioning = false;
+            }
         }
 
         function finishPackage() {
-            if (!activePackage.progress) activePackage.progress = { age6: { level: 0, nextReview: 0 }, age9: { level: 0, nextReview: 0 } };
-            const prog = activePackage.progress[currentProfile];
-            prog.level += 1;
-            const days = prog.level === 1 ? 1 : (prog.level === 2 ? 3 : 7);
-            prog.nextReview = Date.now() + (days * 24 * 60 * 60 * 1000);
-
-            saveData();
+            isTransitioning = false;
+            if (!isStudyingDifficult && activePackage) {
+                const profileKey = currentProfile === 'age9' ? 'age9' : 'age6';
+                if (!activePackage.progress) activePackage.progress = { age6: { level: 0, nextReview: 0 }, age9: { level: 0, nextReview: 0 } };
+                const prog = activePackage.progress[profileKey];
+                prog.level += 1;
+                const days = prog.level === 1 ? 1 : (prog.level === 2 ? 3 : 7);
+                prog.nextReview = Date.now() + (days * 24 * 60 * 60 * 1000);
+                saveData();
+            }
             showScreen('packages-screen');
         }
 
-        // --- SESLİ OKUMA (TEXT-TO-SPEECH) ---
         function speakCurrent(lang) {
             if (!('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
             const word = studyQueue[currentIndex];
+            if (!word) return;
             const utterance = new SpeechSynthesisUtterance(lang === 'en' ? word.en : word.tr);
             utterance.lang = lang === 'en' ? 'en-US' : 'tr-TR';
             utterance.rate = currentProfile === 'age6' ? 0.85 : 0.95;
             window.speechSynthesis.speak(utterance);
         }
 
-        // --- GEMINI İLE FOTOĞRAF / PDF / METİN OKUMA VE PAKETLEME ---
         let selectedFile = null;
 
         function handleFileSelect(e) {
